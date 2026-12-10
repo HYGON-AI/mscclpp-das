@@ -12,6 +12,7 @@ Hygon Information Technology Co., Ltd. has made substantive original
 modifications to MSCCL++ to support Hygon HCU (gfx938) devices and the Hygon
 HCU Toolkit (DTK). Those modifications are present in the following files:
 
+    README.md
     CMakeLists.txt
     cmake/CheckAmdGpu.cmake
     cmake/check_amd_gpu.hip

@@ -22,6 +22,9 @@ A GPU-driven communication stack for scalable AI applications.
 | [Paper](https://arxiv.org/abs/2504.09014)
 |
 
+> **Modified by Hygon Information Technology Co., Ltd.**
+> This fork adds support for Hygon HCU (gfx938) devices and the Hygon HCU Toolkit (DTK). See [Hygon HCU Support](#hygon-hcu-support).
+
 ## Overview
 
 MSCCL++ redefines inter-GPU communication interfaces, thereby delivering a highly efficient and customizable communication stack for distributed GPU applications. Its design is specifically tailored to accommodate diverse performance optimization scenarios often encountered in state-of-the-art AI applications. Figure below provides a high-level overview of MSCCL++ abstractions in CUDA, C, and Python.
@@ -37,6 +40,28 @@ The following highlight the key features of MSCCL++.
 * **1-sided 0-copy synchronous and asynchronous abstracts.** MSCCL++ provides fine-grained synchronous and asynchronous 0-copy 1-sided abstracts for communication primitives such as `put()`, `get()`, `signal()`, `flush()`, and `wait()`. The 1-sided abstractions allows a user to asynchronously `put()` their data on the remote GPU as soon as it is ready without requiring the remote side to issue any receive instruction. This enables users to easily implement flexible communication logics, such as overlapping communication with computation, or implementing customized collective communication algorithms without worrying about potential deadlocks. Additionally, the 0-copy capability enables MSCCL++ to directly transfer data between user's buffers without using intermediate internal buffers which saves GPU bandwidth and memory capacity.
 
 * **Unified abstractions for different interconnection hardware.** MSCCL++ provides consistent abstractions regardless of the location of the remote GPU (either on the local node or on a remote node) or the underlying link (either NVLink/xGMI or InfiniBand). This simplifies the code for inter-GPU communication, which is often complex due to memory ordering of GPU/CPU read/writes and therefore, is error-prone.
+
+## Hygon HCU Support
+
+This fork adds support for Hygon HCU devices, in addition to the upstream NVIDIA CUDA and AMD ROCm platforms.
+
+* **Device**: Hygon BW1100 (gfx938)
+* **Toolchain**: Hygon HCU Toolkit (DTK) >= 4.9.1 (HIP 6.3)
+* **Status**: the core library, collectives, NCCL API shim, and Python extension build successfully; unit and multi-process tests pass on an 8x BW1100 node
+* **Performance**: AllReduce reaches about 45.6 GB/s busbw at 1 MB and 101.6 GB/s at 256 MB with the single-node optimized kernel on an 8x BW1100 node
+* **Limitations**: the EP/MoE extension remains CUDA-only upstream and is not built for HCU; InfiniBand code paths are built but were not runtime-validated in the current container (no `/dev/infiniband`)
+
+Build with the DTK toolchain:
+
+```bash
+$ source /opt/dtk/env.sh
+$ CXX=/opt/dtk/bin/hipcc cmake -S . -B build -G Ninja \
+    -DMSCCLPP_USE_ROCM=ON -DMSCCLPP_GPU_ARCHS=gfx938 \
+    -DMSCCLPP_BUILD_TESTS=ON
+$ ninja -C build
+```
+
+See [Quick Start](docs/quickstart.md) for more details.
 
 ## Performance
 
