@@ -6,12 +6,14 @@ PROJECT_ROOT=$(dirname "$(realpath "$0")")/..
 TMP_BUILD_DIR=$(mktemp -d)
 INSTALL_DIR=/usr
 NVIDIA=false
-AMD=false
+HIP=false
+HCU=false
 
 usage() {
-    echo "Usage: $0 <nvidia|amd> [install_dir]"
+    echo "Usage: $0 <nvidia|hip|hcu> [install_dir]"
     echo "  nvidia       Install for NVIDIA platforms"
-    echo "  amd          Install for AMD platforms"
+    echo "  hip          Install for HIP platforms (ROCm)"
+    echo "  hcu          Install for Hygon HCU platforms (DTK)"
     echo "  install_dir  Directory to install to (default: /usr)"
 }
 
@@ -29,8 +31,13 @@ case "$1" in
     nvidia)
         NVIDIA=true
         ;;
-    amd)
-        AMD=true
+    amd|hip)
+        # "amd" is kept as a backwards-compatible alias.
+        HIP=true
+        ;;
+    hcu)
+        HIP=true
+        HCU=true
         ;;
     *)
         echo "Error: Unknown argument '$1'"
@@ -50,9 +57,19 @@ trap 'rm -rf "$TMP_BUILD_DIR"' EXIT
 
 pushd "$TMP_BUILD_DIR" || exit 1
 
-if $AMD; then
-    export CXX=/opt/rocm/bin/hipcc
-    CMAKE="cmake -DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_ROCM=ON"
+if $HIP; then
+    if $HCU; then
+        HIP_HOME="${DTKROOT:-${ROCM_HOME:-/opt/dtk}}"
+        export ROCM_PATH="$HIP_HOME"
+        export CXX="$HIP_HOME/bin/hipcc"
+        CMAKE="cmake -DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_ROCM=ON"
+        CMAKE="$CMAKE -DMSCCLPP_GPU_ARCHS=${MSCCLPP_GPU_ARCHS:-gfx938}"
+    else
+        HIP_HOME="${ROCM_HOME:-/opt/rocm}"
+        export ROCM_PATH="$HIP_HOME"
+        export CXX="$HIP_HOME/bin/hipcc"
+        CMAKE="cmake -DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_ROCM=ON"
+    fi
 elif $NVIDIA; then
     CMAKE="cmake -DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_CUDA=ON"
 else

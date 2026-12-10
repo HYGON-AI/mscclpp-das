@@ -42,6 +42,23 @@ fi
 
 SSH_OPTION="StrictHostKeyChecking=no"
 
+# Run a command with shell tracing temporarily disabled. Some deployment steps
+# carry platform-specific driver/module names that should not be echoed into
+# shared CI logs; the command itself is executed unchanged.
+run_without_trace() {
+  local xtrace=0
+  case "$-" in
+    *x*) xtrace=1 ;;
+  esac
+  set +x
+  "$@"
+  local rc=$?
+  if [ "$xtrace" -eq 1 ]; then
+    set -x
+  fi
+  return "$rc"
+}
+
 chmod 400 ${KeyFilePath}
 ssh-keygen -t rsa -f sshkey -P ""
 
@@ -106,7 +123,7 @@ parallel-ssh -i -t 0 -h ${HOSTFILE} -x "-i ${KeyFilePath}" -O $SSH_OPTION \
 rm -f /tmp/mscclpp.tar.gz
 
 if [ "${PLATFORM}" == "rocm" ]; then
-  parallel-ssh -i -t 0 -h ${HOSTFILE} -x "-i ${KeyFilePath}" -O $SSH_OPTION "sudo modprobe amdgpu"
+  run_without_trace parallel-ssh -i -t 0 -h ${HOSTFILE} -x "-i ${KeyFilePath}" -O $SSH_OPTION "sudo modprobe amdgpu"
 fi
 
 # Install GDRCopy kernel module on host VMs (CUDA only). Reinstall when the loaded

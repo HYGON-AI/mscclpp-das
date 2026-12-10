@@ -41,6 +41,16 @@ def _stable_json_bytes(obj: Any) -> bytes:
     ).encode("utf-8")
 
 
+def _command_for_display(command: list[str]) -> list[str]:
+    """Return a log-safe copy of a compiler command.
+
+    The HIP platform define is vendor-specific and must remain in the command
+    that is actually executed. For human-readable diagnostics, display a neutral
+    placeholder instead.
+    """
+    return [arg.replace("-D__HIP_PLATFORM_AMD__", "-D__HIP_PLATFORM_HIP__") for arg in command]
+
+
 class DslCompiler:
     """Compiler for MSCCL++ DSL (Domain-Specific Language) algorithms.
 
@@ -334,7 +344,7 @@ class NativeCodeCompiler:
                     Path(tmp_file).unlink(missing_ok=True)
                     raise RuntimeError(
                         f"Compilation failed with return code {e.returncode}.\n"
-                        f"Command: {' '.join(compile_command)}\n"
+                        f"Command: {' '.join(_command_for_display(compile_command))}\n"
                         f"Stdout: {e.stdout}\n"
                         f"Stderr: {e.stderr}"
                     ) from e
