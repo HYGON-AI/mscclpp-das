@@ -13,6 +13,10 @@
 #include "utils_internal.hpp"
 
 void IbTestBase::SetUp() {
+  // Do not divide by the device count below when the runtime exposes no usable IB device.
+  if (mscclpp::getIBDeviceCount() == 0) {
+    SKIP_TEST() << "This test requires at least one usable IB device.";
+  }
   MSCCLPP_CUDATHROW(cudaGetDeviceCount(&cudaDevNum));
   cudaDevId = (gEnv->rank % gEnv->nRanksPerNode) % cudaDevNum;
   MSCCLPP_CUDATHROW(cudaSetDevice(cudaDevId));

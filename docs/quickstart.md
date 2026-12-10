@@ -4,7 +4,7 @@
 ## Prerequisites
 
 * GPUs
-    * NVIDIA CUDA architecture 7.0 (Volta) or later, or AMD CDNA 2 architecture (GFX90a) or later are required. Features are more thoroughly tested on CUDA architecture 8.0 (Ampere) or later and AMD CDNA 3 architecture (GFX942) or later.
+    * NVIDIA CUDA architecture 7.0 (Volta) or later, or AMD CDNA 2 architecture (GFX90a) or later are required. Features are more thoroughly tested on CUDA architecture 8.0 (Ampere) or later and AMD CDNA 3 architecture (GFX942) or later. Hygon HCU (GFX938, e.g. BW1100) is also supported through the Hygon HCU Toolkit (DTK).
     * A part of the features require GPUs to be connected peer-to-peer (through NVLink/xGMI or under the same PCIe switch).
         * On NVIDIA platforms, check the connectivity via `nvidia-smi topo -m`. If the output shows `NV#` or `PIX`, it means the GPUs are connected peer-to-peer.
         * On AMD platforms, check the connectivity via `rocm-smi --showtopohops`. If the output shows `1`, it means the GPUs are connected peer-to-peer.
@@ -18,6 +18,7 @@
             * NVIDIA H100 GPUs + CUDA >= 12.0
             * AMD MI250X GPUs + ROCm >= 5.7
             * AMD MI300X GPUs + ROCm >= 6.0
+            * Hygon BW1100 HCUs (GFX938) + DTK >= 4.9.1
 * Toolchain
     * MSCCL++ is built as **C++20** (both host and device code), so a C++20-capable toolchain is required.
     * [CMake](https://cmake.org/) >= 3.25
@@ -85,6 +86,23 @@ $ CXX=/opt/rocm/bin/hipcc cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFI
 $ make -j$(nproc)
 ```
 
+For Hygon HCU (GFX938) platforms, use the Hygon HCU Toolkit (DTK) instead of ROCm. Source the DTK environment first so that CMake can find the HIP package and the `hipcc` compiler:
+
+```bash
+# For Hygon HCU (GFX938) platforms
+$ source /opt/dtk/env.sh
+$ CXX=/opt/dtk/bin/hipcc cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DMSCCLPP_USE_ROCM=ON -DMSCCLPP_GPU_ARCHS=gfx938 ..
+$ make -j$(nproc)
+```
+
+The Python module can be installed directly with the `rocm6` extra (DTK ships HIP 6.x):
+
+```bash
+$ source /opt/dtk/env.sh
+$ CXX=/opt/dtk/bin/hipcc python3 -m pip install ".[rocm6]"
+```
+
 After build succeeds, install the headers and binaries.
 
 ```bash
@@ -93,7 +111,7 @@ $ sudo make install
 
 ```{tip}
 There are a few optional CMake options you can set:
-- `-DMSCCLPP_GPU_ARCHS=<arch-list>`: Specify the GPU architectures to build for. For example, `-DMSCCLPP_GPU_ARCHS="80,90"` for NVIDIA A100 and H100 GPUs, `-DMSCCLPP_GPU_ARCHS=gfx942` for AMD MI300x GPU.
+- `-DMSCCLPP_GPU_ARCHS=<arch-list>`: Specify the GPU architectures to build for. For example, `-DMSCCLPP_GPU_ARCHS="80,90"` for NVIDIA A100 and H100 GPUs, `-DMSCCLPP_GPU_ARCHS=gfx942` for AMD MI300x GPU, or `-DMSCCLPP_GPU_ARCHS=gfx938` for Hygon BW1100 HCUs. When unset on an AMD/Hygon platform, the architecture of the detected GPU is used.
 - `-DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_CUDA=ON`: If the build environment doesn't have GPUs and only has CUDA installed, you can set these options to bypass GPU checks and use CUDA APIs. This is useful for building on CI systems or environments without GPUs.
 - `-DMSCCLPP_BYPASS_GPU_CHECK=ON -DMSCCLPP_USE_ROCM=ON`: If the build environment doesn't have GPUs and only has ROCm installed, you can set these options to bypass GPU checks and use ROCm APIs.
 - `-DMSCCLPP_USE_IB=OFF`: Don't build InfiniBand support.

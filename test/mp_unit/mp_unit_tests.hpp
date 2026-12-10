@@ -16,9 +16,15 @@
 #include "ib.hpp"
 #include "utils_internal.hpp"
 
-// Skip the current test if IBVerbs is not available in this build
+// Skip the current test if IBVerbs is not available in this build or if the runtime
+// environment exposes no usable IB devices (e.g. containers without /dev/infiniband).
 #if defined(USE_IBVERBS)
-#define REQUIRE_IBVERBS
+#define REQUIRE_IBVERBS                                                   \
+  do {                                                                    \
+    if (::mscclpp::getIBDeviceCount() == 0) {                             \
+      SKIP_TEST() << "This test requires at least one usable IB device."; \
+    }                                                                     \
+  } while (0)
 #else
 #define REQUIRE_IBVERBS SKIP_TEST() << "This test requires IBVerbs that the current build does not support."
 #endif

@@ -104,11 +104,13 @@ void CommunicatorTest::SetUp() {
 
   ASSERT_EQ((deviceBufferSize / sizeof(int)) % gEnv->worldSize, 0);
 
+  bool useIb = false;
 #if defined(USE_IBVERBS)
-  connectMesh(true, true, false);
-#else
-  connectMesh(true, false, false);
+  // The library may be built with IBVerbs while the runtime exposes no usable RDMA
+  // device (for example, a container without /dev/infiniband). Fall back to CudaIpc.
+  useIb = mscclpp::getIBDeviceCount() > 0;
 #endif
+  connectMesh(true, useIb, false);
 
   devicePtr.resize(numBuffers);
   localMemory.resize(numBuffers);
@@ -121,10 +123,11 @@ void CommunicatorTest::SetUp() {
     }
   }
 
+  mscclpp::TransportFlags transport = mscclpp::Transport::CudaIpc;
 #if defined(USE_IBVERBS)
-  auto transport = mscclpp::Transport::CudaIpc | ibTransport;
-#else
-  auto transport = mscclpp::Transport::CudaIpc;
+  if (useIb) {
+    transport |= ibTransport;
+  }
 #endif
 
   for (size_t n = 0; n < numBuffers; n++) {

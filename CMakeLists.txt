@@ -4,6 +4,18 @@
 cmake_minimum_required(VERSION 3.25)
 project(mscclpp LANGUAGES CXX)
 
+# Resolve the ROCm/HIP installation root. Prefer the ROCM_PATH environment variable
+# (set by ROCm's env.sh and by Hygon DTK), then well-known install locations.
+if(NOT ROCM_PATH)
+    if(DEFINED ENV{ROCM_PATH} AND NOT "$ENV{ROCM_PATH}" STREQUAL "")
+        set(ROCM_PATH "$ENV{ROCM_PATH}")
+    elseif(EXISTS "/opt/rocm")
+        set(ROCM_PATH "/opt/rocm")
+    elseif(EXISTS "/opt/dtk")
+        set(ROCM_PATH "/opt/dtk")
+    endif()
+endif()
+
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" MSCCLPP_VERSION_CONTENT)
 if(MSCCLPP_VERSION_CONTENT MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)")
     set(MSCCLPP_MAJOR "${CMAKE_MATCH_1}")
@@ -63,6 +75,17 @@ option(MSCCLPP_DISABLE_NB_LEAK_WARNINGS "Disable Nanobind leak warnings" ON)
 option(MSCCLPP_ROCM_USE_FNUZ_FP8 "Use ROCm FNUZ native FP8 types." ON)
 set(MSCCLPP_GPU_ARCHS "" CACHE STRING "Specify GPU architectures with delimiters (comma, space, or semicolon).")
 
+# Some ROCm distributions (notably Hygon DTK) populate the hip::device target with an
+# --offload-arch flag for every entry in AMDGPU_TARGETS/GPU_TARGETS, and default those
+# caches to a long list of architectures. Align them with MSCCLPP_GPU_ARCHS when the
+# user specified an explicit target list so that only the requested architectures are built.
+if(MSCCLPP_USE_ROCM AND MSCCLPP_GPU_ARCHS)
+    string(REPLACE " " ";" _mscclpp_gpu_archs "${MSCCLPP_GPU_ARCHS}")
+    string(REPLACE "," ";" _mscclpp_gpu_archs "${_mscclpp_gpu_archs}")
+    set(AMDGPU_TARGETS "${_mscclpp_gpu_archs}" CACHE STRING "AMD GPU targets" FORCE)
+    set(GPU_TARGETS "${_mscclpp_gpu_archs}" CACHE STRING "AMD GPU targets" FORCE)
+endif()
+
 if(MSCCLPP_BYPASS_GPU_CHECK)
     if(MSCCLPP_USE_CUDA)
         message(STATUS "Bypassing GPU check: using NVIDIA/CUDA.")
@@ -70,7 +93,11 @@ if(MSCCLPP_BYPASS_GPU_CHECK)
     elseif(MSCCLPP_USE_ROCM)
         message(STATUS "Bypassing GPU check: using AMD/ROCm.")
         # Temporal fix for rocm5.6
-        set(CMAKE_PREFIX_PATH "/opt/rocm;${CMAKE_PREFIX_PATH}")
+        if(ROCM_PATH)
+            set(CMAKE_PREFIX_PATH "${ROCM_PATH};${CMAKE_PREFIX_PATH}")
+        else()
+            set(CMAKE_PREFIX_PATH "/opt/rocm;${CMAKE_PREFIX_PATH}")
+        endif()
         find_package(hip REQUIRED)
     else()
         message(FATAL_ERROR "Bypassing GPU check: neither NVIDIA/CUDA nor AMD/ROCm is specified.")
@@ -194,7 +221,14 @@ elseif(MSCCLPP_USE_CUDA)
 	    endif()
     endif()
 elseif(MSCCLPP_USE_ROCM)
-    set(MSCCLPP_GPU_ARCHS gfx90a gfx942)
+    # Keep the upstream multi-architecture defaults when the detected GPU is covered by
+    # them; otherwise build for the detected architecture (e.g. gfx938 on Hygon BW1100).
+    set(_mscclpp_default_rocm_archs gfx90a gfx942)
+    if(AMD_GPU_ARCH AND NOT AMD_GPU_ARCH IN_LIST _mscclpp_default_rocm_archs)
+        set(MSCCLPP_GPU_ARCHS "${AMD_GPU_ARCH}")
+    else()
+        set(MSCCLPP_GPU_ARCHS ${_mscclpp_default_rocm_archs})
+    endif()
 endif()
 
 message(STATUS "GPU architectures: ${MSCCLPP_GPU_ARCHS}")

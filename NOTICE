@@ -1,0 +1,24 @@
+MSCCL++
+
+Copyright (c) Microsoft Corporation.
+
+HYGON ORIGINAL CONTRIBUTIONS
+============================
+
+Copyright (c) 2026 Hygon Information Technology Co., Ltd.
+SPDX-License-Identifier: MIT
+
+Hygon Information Technology Co., Ltd. has made substantive original
+modifications to MSCCL++ to support Hygon HCU (gfx938) devices and the Hygon
+HCU Toolkit (DTK). Those modifications are present in the following files:
+
+    CMakeLists.txt
+    cmake/CheckAmdGpu.cmake
+    cmake/check_amd_gpu.hip
+    docs/quickstart.md
+    test/mp_unit/communicator_tests.cu
+    test/mp_unit/ib_tests.cu
+    test/mp_unit/mp_unit_tests.hpp
+
+The original Microsoft copyright and MIT license notices in these files are
+retained unchanged. See LICENSE for the full MIT license text.
