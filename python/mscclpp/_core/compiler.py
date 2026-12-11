@@ -41,16 +41,6 @@ def _stable_json_bytes(obj: Any) -> bytes:
     ).encode("utf-8")
 
 
-def _command_for_display(command: list[str]) -> list[str]:
-    """Return a log-safe copy of a compiler command.
-
-    The HIP platform define is vendor-specific and must remain in the command
-    that is actually executed. For human-readable diagnostics, display a neutral
-    placeholder instead.
-    """
-    return [arg.replace("-D__HIP_PLATFORM_AMD__", "-D__HIP_PLATFORM_HIP__") for arg in command]
-
-
 class DslCompiler:
     """Compiler for MSCCL++ DSL (Domain-Specific Language) algorithms.
 
@@ -190,7 +180,7 @@ class NativeCodeCompiler:
     environment variable (defaults to `~/.cache/mscclpp`).
 
     Attributes:
-        _is_hip: True if running on AMD/ROCm, False for NVIDIA/CUDA.
+        _is_hip: True if running on HIP/ROCm, False for NVIDIA/CUDA.
         _device_arch: The GPU architecture string (e.g., "sm_90" or "gfx90a").
         _compiler: Path to the compiler executable (nvcc or hipcc).
 
@@ -228,7 +218,6 @@ class NativeCodeCompiler:
             arch_flag = f"--offload-arch={self._device_arch}"
             self._default_options.append(arch_flag)
             self._default_options += ["-fPIC"]
-            self._default_options += ["-D__HIP_PLATFORM_AMD__"]
             self._default_options += [f"-Wl,-rpath,{self._lib_home}/lib"]
 
         self._default_options = self._default_options + [
@@ -257,7 +246,7 @@ class NativeCodeCompiler:
         """Get the target GPU architecture.
 
         Returns:
-            str: The GPU architecture string (e.g., "sm_90" for NVIDIA or "gfx90a" for AMD).
+            str: The GPU architecture string (e.g., "sm_90" for NVIDIA or "gfx90a" for HIP).
         """
         if not self._initialized:
             self._do_init()
@@ -344,7 +333,7 @@ class NativeCodeCompiler:
                     Path(tmp_file).unlink(missing_ok=True)
                     raise RuntimeError(
                         f"Compilation failed with return code {e.returncode}.\n"
-                        f"Command: {' '.join(_command_for_display(compile_command))}\n"
+                        f"Command: {' '.join(compile_command)}\n"
                         f"Stdout: {e.stdout}\n"
                         f"Stderr: {e.stderr}"
                     ) from e

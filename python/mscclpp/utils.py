@@ -32,15 +32,6 @@ __all__ = [
 ]
 
 
-def _command_for_display(command: list[str]) -> list[str]:
-    """Return a log-safe copy of a compiler command.
-
-    The HIP platform define stays in the executed command; the version shown in
-    diagnostics uses a neutral placeholder.
-    """
-    return [arg.replace("-D__HIP_PLATFORM_AMD__", "-D__HIP_PLATFORM_HIP__") for arg in command]
-
-
 def get_device_arch() -> str:
     from mscclpp import gpu
 
@@ -185,7 +176,6 @@ class KernelBuilder:
                 hipcc,
                 f"-std={std_version}",
                 "--genco",
-                "-D__HIP_PLATFORM_AMD__",
                 f"--offload-arch={gcn_arch}",
                 f"-I{include_dir}",
                 f"{source_file}",
@@ -200,7 +190,7 @@ class KernelBuilder:
                 return f.read()
         except subprocess.CalledProcessError as e:
             print(e.stderr, end="")
-            raise RuntimeError("Compilation failed: ", " ".join(_command_for_display(command)))
+            raise RuntimeError("Compilation failed: ", " ".join(command))
 
     def get_compiled_kernel(self):
         return self._kernel

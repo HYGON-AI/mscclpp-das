@@ -19,6 +19,7 @@ HCU Toolkit (DTK). Those modifications are present in the following files:
     docs/quickstart.md
     python/mscclpp/_core/compiler.py
     python/mscclpp/utils.py
+    test/deploy/deploy.sh
     test/mp_unit/communicator_tests.cu
     test/mp_unit/ib_tests.cu
     test/mp_unit/mp_unit_tests.hpp

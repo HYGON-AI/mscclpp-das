@@ -1,19 +1,10 @@
 CUDA_HOME ?= /usr/local/cuda
 ROCM_HOME ?= /opt/rocm
 
-# Hide command echoes on Hygon HCU Toolkit (DTK) builds so that the HIP
-# platform define is not printed in HCU build logs. Other builds keep the
-# normal compiler command echo.
-ifneq ($(findstring dtk,$(ROCM_HOME)$(ROCM_PATH)),)
-    Q := @
-else
-    Q :=
-endif
-
 # Check if nvcc exists, otherwise use hipcc
 ifeq ($(shell which $(CUDA_HOME)/bin/nvcc 2>/dev/null),)
     COMPILER := $(ROCM_HOME)/bin/hipcc
-    ARCH_FLAG := -D__HIP_PLATFORM_AMD__=1
+    ARCH_FLAG :=
 else
     COMPILER := $(CUDA_HOME)/bin/nvcc
     ARCH_FLAG := -arch=native
@@ -25,7 +16,7 @@ SRC = peer_access_test.cu
 all: $(TARGET)
 
 $(TARGET): $(SRC)
-	$(Q)$(COMPILER) $(ARCH_FLAG) -o $@ $<
+	$(COMPILER) $(ARCH_FLAG) -o $@ $<
 
 clean:
 	rm -f $(TARGET)
