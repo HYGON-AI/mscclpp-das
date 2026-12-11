@@ -25,6 +25,10 @@ A GPU-driven communication stack for scalable AI applications.
 > **Modified by Hygon Information Technology Co., Ltd.**
 > This fork adds support for Hygon HCU (gfx938) devices and the Hygon HCU Toolkit (DTK). See [Hygon HCU Support](#hygon-hcu-support).
 
+## Project Origin
+
+This repository is derived from the open-source [MSCCL++](https://github.com/microsoft/mscclpp) project by Microsoft. It is based on upstream commit [`cade44e94423f1818cc31194eb8379b587335c99`](https://github.com/microsoft/mscclpp/commit/cade44e94423f1818cc31194eb8379b587335c99) ("Add Unified MoE Layer & EP Benchmark (moe_bench) and Retire Legacy ep/bench.py", 2026-12-10). Hygon HCU support and the fork-specific changes described below are maintained on top of that commit.
+
 ## Overview
 
 MSCCL++ redefines inter-GPU communication interfaces, thereby delivering a highly efficient and customizable communication stack for distributed GPU applications. Its design is specifically tailored to accommodate diverse performance optimization scenarios often encountered in state-of-the-art AI applications. Figure below provides a high-level overview of MSCCL++ abstractions in CUDA, C, and Python.
